@@ -114,45 +114,52 @@ lib_deps =
     adafruit/RTClib@^2.1.4
     h2zero/NimBLE-Arduino@^1.4.2
 ```
+flowchart TD
+    subgraph BORD ["⛵ VOILIER AXOLOTL — RÉSEAU LOCAL & NAVIGATION"]
+        direction TB
+        
+        subgraph NAV_PRIM ["1. Navigation Principale (VHF Active)"]
+            VHF["VHF Fixe WP250\n+ Antenne GPS Externe"] -->|NMEA 0183\n4800 bps| AIS["Multiplexeur AIS\nQuark-Elec QK-A024"]
+        end
+
+        subgraph CAPTEURS ["2. Bus Capteurs Distribués (ESP32-C3 SuperMini)"]
+            C3_AIS["Nœud C3_AIS\n(e8:3d:c1:8c:66:94)\nGPS GY-NEO6M + RTC DS1307"]
+            C3_BAT["Nœuds Futurs C3\n(Batteries, Cuves Eau,\nTemp. Moteur, Intrusion)"]
+        end
+
+        subgraph COCKPIT ["3. Consoles Cockpit & Passerelle"]
+            WS["Console Principale\nWaveshare ESP32-S3 7\"\n(Core 0: Réseau / Core 1: LVGL)"]
+            C3_PASS["Banc d'Essai Actuel\nC3_Passerelle\n(84:c7:bb:ec:39:6c)"]
+        end
+
+        HELTEC_BOAT["Relais Bord\nHeltec WiFi LoRa V3\n(Firmware Companion USB)"]
+
+        AIS -->|Wi-Fi TCP\nPort 2000| WS
+        C3_AIS -->|ESP-NOW Unicast\nCanal 1 - Trame GPSA| C3_PASS
+        C3_AIS -.->|Cible Finale\nESP-NOW Unicast| WS
+        C3_BAT -.->|ESP-NOW Unicast| WS
+
+        C3_PASS -->|UART Filaire 3.3V\n115200 bps - GPIO 20/21 <-> 43/44| HELTEC_BOAT
+        WS -.->|UART / USB OTG\n115200 bps| HELTEC_BOAT
+    end
+
+    subgraph LORA ["📡 LIAISON LONGUE PORTÉE MER ↔ TERRE"]
+        AIR(("LoRa 868 MHz\nSF11 / BW 125 kHz\nSalon Privé Chiffré #1"))
+    end
+
+    subgraph TERRE ["🏠 BASE DOMESTIQUE — CHÂTEAUNEUF-LES-MARTIGUES"]
+        HELTEC_HOME["Base Terre\nHeltec_SmartDormoy\n(MeshCore Salon #1)"]
+        C3_HOME["Passerelle Maison\nC3_Maison (ex-C3_Passerelle)"]
+        CYD["Afficheur Domestique\nCYD 2.8\" (ESP32-2432S028)\nScreen_meteo -> screen_Axolotl"]
+        PHONE["Smartphone\nApp MeshCore (BT)"]
+
+        HELTEC_HOME <-->|Bluetooth BLE| PHONE
+        HELTEC_HOME -->|UART 115200 bps| C3_HOME
+        C3_HOME -->|ESP-NOW\nTrame AXOM| CYD
+    end
+
+    HELTEC_BOAT ==>|Émission Chiffrée AES| AIR
+    AIR ==>|Réception LoRa| HELTEC_HOME
 
 
-====================================================================================================
-                        ARCHITECTURE GLOBALE SYSTÈME EMBARQUÉ - AXOLOTL v3
-====================================================================================================
 
-  [ VOILIER AXOLOTL ]
-  +----------------------------------------------------------------------------------------------+
-
-  |                                                                                              |
-  |  [VHF WP250 + GPS] ──(NMEA 4800 bps)──► [AIS QK-A024]                                        |
-  |                                               │                                              |
-  |                                     (Wi-Fi TCP Port 2000)                                    |
-  |                                               ▼                                              |
-  |  [C3_AIS : e8:3d:c1:8c:66:94]        [Waveshare S3 7"]  ◄──(Cible finale ESP-NOW)──┐         |
-  |   ├── GY-NEO6M (UART1 GPIO 20/21)     ├── Core 0 : Réseau & ESP-NOW                │         |
-  |   └── RTC DS1307 (I2C GPIO 6/7)       └── Core 1 : Cartographie LVGL               │         |
-  |         │                                                                          │         |
-  |         └──(ESP-NOW Unicast Canal 1 - Trame "GPSA" 1 Hz)──► [C3_Passerelle : 84:c7:bb:ec:39:6c]
-
-  |                                                                    │                         |
-  |                                           (UART 3.3V 115200 bps : GPIO 21->44 / GPIO 20<-43) |
-  |                                                                    ▼                         |
-  |                                                            [Heltec_Axolotl]                  |
-  |                                                            (Companion USB)                   |
-  +--------------------------------------------------------------------|-------------------------+
-                                                                       │
-                                                       (( LoRa 868 MHz - SF11 - 14 dBm ))
-                                                       (( Salon Privé Chiffré - Canal 1 ))
-                                                                       │
-  [ BASE MAISON - SMARTDORMOY ]                                        ▼
-  +----------------------------------------------------------------------------------------------+
-
-  |                                                            [Heltec_SmartDormoy]              |
-  |                                                             ├──(BLE)──► [Smartphone MeshCore] |
-  |                                                             └──(UART)─► [C3_Maison]          |
-  |                                                                            │                 |
-  |                                                                 (ESP-NOW Trame "AXOM")       |
-  |                                                                            ▼                 |
-  |                                                                 [Écran CYD 2.8"]             |
-  |                                                                 (Screen_meteo -> Axolotl)    |
-  +----------------------------------------------------------------------------------------------+
