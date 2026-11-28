@@ -114,3 +114,45 @@ lib_deps =
     adafruit/RTClib@^2.1.4
     h2zero/NimBLE-Arduino@^1.4.2
 ```
+
+
+====================================================================================================
+                        ARCHITECTURE GLOBALE SYSTÈME EMBARQUÉ - AXOLOTL v3
+====================================================================================================
+
+  [ VOILIER AXOLOTL ]
+  +----------------------------------------------------------------------------------------------+
+
+  |                                                                                              |
+  |  [VHF WP250 + GPS] ──(NMEA 4800 bps)──► [AIS QK-A024]                                        |
+  |                                               │                                              |
+  |                                     (Wi-Fi TCP Port 2000)                                    |
+  |                                               ▼                                              |
+  |  [C3_AIS : e8:3d:c1:8c:66:94]        [Waveshare S3 7"]  ◄──(Cible finale ESP-NOW)──┐         |
+  |   ├── GY-NEO6M (UART1 GPIO 20/21)     ├── Core 0 : Réseau & ESP-NOW                │         |
+  |   └── RTC DS1307 (I2C GPIO 6/7)       └── Core 1 : Cartographie LVGL               │         |
+  |         │                                                                          │         |
+  |         └──(ESP-NOW Unicast Canal 1 - Trame "GPSA" 1 Hz)──► [C3_Passerelle : 84:c7:bb:ec:39:6c]
+
+  |                                                                    │                         |
+  |                                           (UART 3.3V 115200 bps : GPIO 21->44 / GPIO 20<-43) |
+  |                                                                    ▼                         |
+  |                                                            [Heltec_Axolotl]                  |
+  |                                                            (Companion USB)                   |
+  +--------------------------------------------------------------------|-------------------------+
+                                                                       │
+                                                       (( LoRa 868 MHz - SF11 - 14 dBm ))
+                                                       (( Salon Privé Chiffré - Canal 1 ))
+                                                                       │
+  [ BASE MAISON - SMARTDORMOY ]                                        ▼
+  +----------------------------------------------------------------------------------------------+
+
+  |                                                            [Heltec_SmartDormoy]              |
+  |                                                             ├──(BLE)──► [Smartphone MeshCore] |
+  |                                                             └──(UART)─► [C3_Maison]          |
+  |                                                                            │                 |
+  |                                                                 (ESP-NOW Trame "AXOM")       |
+  |                                                                            ▼                 |
+  |                                                                 [Écran CYD 2.8"]             |
+  |                                                                 (Screen_meteo -> Axolotl)    |
+  +----------------------------------------------------------------------------------------------+
