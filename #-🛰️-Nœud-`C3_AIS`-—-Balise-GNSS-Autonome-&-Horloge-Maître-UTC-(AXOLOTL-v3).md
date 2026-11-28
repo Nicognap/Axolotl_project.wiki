@@ -114,52 +114,55 @@ lib_deps =
     adafruit/RTClib@^2.1.4
     h2zero/NimBLE-Arduino@^1.4.2
 ```
+
+```mermaid
 flowchart TD
-    subgraph BORD ["⛵ VOILIER AXOLOTL — RÉSEAU LOCAL & NAVIGATION"]
+    subgraph BORD ["VOILIER AXOLOTL - RESEAU LOCAL & NAVIGATION"]
         direction TB
         
         subgraph NAV_PRIM ["1. Navigation Principale (VHF Active)"]
-            VHF["VHF Fixe WP250\n+ Antenne GPS Externe"] -->|NMEA 0183\n4800 bps| AIS["Multiplexeur AIS\nQuark-Elec QK-A024"]
+            VHF["VHF Fixe WP250\n+ Antenne GPS Externe"] -->|NMEA 0183 4800 bps| AIS["Multiplexeur AIS\nQuark-Elec QK-A024"]
         end
 
-        subgraph CAPTEURS ["2. Bus Capteurs Distribués (ESP32-C3 SuperMini)"]
-            C3_AIS["Nœud C3_AIS\n(e8:3d:c1:8c:66:94)\nGPS GY-NEO6M + RTC DS1307"]
-            C3_BAT["Nœuds Futurs C3\n(Batteries, Cuves Eau,\nTemp. Moteur, Intrusion)"]
+        subgraph CAPTEURS ["2. Bus Capteurs Distribues (ESP32-C3 SuperMini)"]
+            C3_AIS["Noeud C3_AIS\n(e8:3d:c1:8c:66:94)\nGPS GY-NEO6M + RTC DS1307"]
+            C3_BAT["Noeuds Futurs C3\n(Batteries, Cuves Eau,\nTemp. Moteur, Intrusion)"]
         end
 
         subgraph COCKPIT ["3. Consoles Cockpit & Passerelle"]
-            WS["Console Principale\nWaveshare ESP32-S3 7\"\n(Core 0: Réseau / Core 1: LVGL)"]
-            C3_PASS["Banc d'Essai Actuel\nC3_Passerelle\n(84:c7:bb:ec:39:6c)"]
+            WS["Console Principale\nWaveshare ESP32-S3 7\n(Core 0: Reseau / Core 1: LVGL)"]
+            C3_PASS["Banc d Essai Actuel\nC3_Passerelle\n(84:c7:bb:ec:39:6c)"]
         end
 
         HELTEC_BOAT["Relais Bord\nHeltec WiFi LoRa V3\n(Firmware Companion USB)"]
 
-        AIS -->|Wi-Fi TCP\nPort 2000| WS
-        C3_AIS -->|ESP-NOW Unicast\nCanal 1 - Trame GPSA| C3_PASS
-        C3_AIS -.->|Cible Finale\nESP-NOW Unicast| WS
+        AIS -->|Wi-Fi TCP Port 2000| WS
+        C3_AIS -->|ESP-NOW Unicast Canal 1| C3_PASS
+        C3_AIS -.->|Cible Finale ESP-NOW| WS
         C3_BAT -.->|ESP-NOW Unicast| WS
 
-        C3_PASS -->|UART Filaire 3.3V\n115200 bps - GPIO 20/21 <-> 43/44| HELTEC_BOAT
-        WS -.->|UART / USB OTG\n115200 bps| HELTEC_BOAT
+        C3_PASS -->|UART 3.3V 115200 bps\nGPIO 20/21 vers 43/44| HELTEC_BOAT
+        WS -.->|UART / USB OTG| HELTEC_BOAT
     end
 
-    subgraph LORA ["📡 LIAISON LONGUE PORTÉE MER ↔ TERRE"]
-        AIR(("LoRa 868 MHz\nSF11 / BW 125 kHz\nSalon Privé Chiffré #1"))
+    subgraph LORA ["LIAISON LONGUE PORTEE MER - TERRE"]
+        AIR(("LoRa 868 MHz\nSF11 / BW 125 kHz\nSalon Prive Chiffre #1"))
     end
 
-    subgraph TERRE ["🏠 BASE DOMESTIQUE — CHÂTEAUNEUF-LES-MARTIGUES"]
+    subgraph TERRE ["BASE DOMESTIQUE - CHATEAUNEUF-LES-MARTIGUES"]
         HELTEC_HOME["Base Terre\nHeltec_SmartDormoy\n(MeshCore Salon #1)"]
         C3_HOME["Passerelle Maison\nC3_Maison (ex-C3_Passerelle)"]
-        CYD["Afficheur Domestique\nCYD 2.8\" (ESP32-2432S028)\nScreen_meteo -> screen_Axolotl"]
+        CYD["Afficheur Domestique\nCYD 2.8 (ESP32-2432S028)\nScreen_meteo -> screen_Axolotl"]
         PHONE["Smartphone\nApp MeshCore (BT)"]
 
         HELTEC_HOME <-->|Bluetooth BLE| PHONE
         HELTEC_HOME -->|UART 115200 bps| C3_HOME
-        C3_HOME -->|ESP-NOW\nTrame AXOM| CYD
+        C3_HOME -->|ESP-NOW Trame AXOM| CYD
     end
 
-    HELTEC_BOAT ==>|Émission Chiffrée AES| AIR
-    AIR ==>|Réception LoRa| HELTEC_HOME
+    HELTEC_BOAT ==>|Emission Chiffree AES| AIR
+    AIR ==>|Reception LoRa| HELTEC_HOME
+```
 
 
 
